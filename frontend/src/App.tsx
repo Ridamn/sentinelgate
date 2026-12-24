@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { RotateCcw, Zap } from "lucide-react";
 import { BottomInsights } from "./components/BottomInsights";
 import { EventFeed } from "./components/EventFeed";
+import { LiveGateHero } from "./components/LiveGateHero";
 import { MetricsCards } from "./components/MetricsCards";
 import { RulesPanel, type RuleSavePayload } from "./components/RulesPanel";
 import { TrafficChart } from "./components/TrafficChart";
@@ -13,10 +14,11 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
 type NavTab = "overview" | "traffic" | "rules";
 
 export function App() {
-  const { connected, stats, events, buckets, currentRps, clearLocalFeed } =
+  const { connected, stats, events, buckets, currentRps, clearLocalFeed, subscribe } =
     useTelemetryStream(`${API_BASE}/stream/events`);
 
   const [rules, setRules] = useState<RateLimitRule[]>([]);
+  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   const [bursting, setBursting] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
 
@@ -176,16 +178,24 @@ export function App() {
           </div>
         </header>
 
-        <section id="overview" className="px-1 pt-2 pb-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
-              Gateway Overview
-            </h1>
-            <span className="rounded-full border border-white/[0.07] bg-[#111114] px-3 py-1 font-mono text-[11px] text-zinc-400 tabular-nums">
-              {rules.filter((r) => r.enabled).length} active rule
-              {rules.filter((r) => r.enabled).length === 1 ? "" : "s"}
-            </span>
-          </div>
+        <LiveGateHero
+          stats={stats}
+          latestEvent={latestEvent}
+          avgLatencyMs={avgLatencyMs}
+          hasEvents={events.length > 0}
+          rules={rules}
+          selectedRuleId={selectedRuleId ?? rules[0]?.rule_id ?? null}
+          onSelectRule={(id) => {
+            setSelectedRuleId(id);
+            setActiveTab("rules");
+          }}
+          subscribe={subscribe}
+        />
+
+        <section id="overview" className="px-1 pt-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
+            Gateway Overview
+          </h1>
         </section>
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
@@ -202,13 +212,14 @@ export function App() {
           <div className="lg:col-span-3">
             <RulesPanel
               rules={rules}
+              selectedRuleId={selectedRuleId ?? rules[0]?.rule_id ?? null}
               onSaveRule={handleSaveRule}
               onDeleteRule={handleDeleteRule}
             />
           </div>
         </div>
 
-        <BottomInsights stats={stats} latestEvent={latestEvent} />
+        <BottomInsights stats={stats} events={events} />
 
         <EventFeed events={events} />
       </div>

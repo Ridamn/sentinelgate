@@ -35,6 +35,14 @@ export function useTelemetryStream(streamUrl: string) {
   const [buckets, setBuckets] = useState<TrafficBucket[]>(() => createEmptyBuckets());
   const [currentRps, setCurrentRps] = useState(0);
   const pendingRef = useRef<{ allowed: number; blocked: number }>({ allowed: 0, blocked: 0 });
+  const listenersRef = useRef<Set<(event: TelemetryEvent) => void>>(new Set());
+
+  const subscribe = useCallback((listener: (event: TelemetryEvent) => void) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
 
   useEffect(() => {
     const source = new EventSource(streamUrl);
@@ -65,6 +73,7 @@ export function useTelemetryStream(streamUrl: string) {
           blocked_requests: prev.blocked_requests + (event.allowed ? 0 : 1),
         }));
         setEvents((prev) => [event, ...prev].slice(0, MAX_EVENTS));
+        listenersRef.current.forEach((listener) => listener(event));
       } catch {
         // Ignore malformed traffic payloads
       }
@@ -112,5 +121,6 @@ export function useTelemetryStream(streamUrl: string) {
     buckets,
     currentRps,
     clearLocalFeed,
+    subscribe,
   };
 }

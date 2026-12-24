@@ -16,16 +16,19 @@ export interface RuleSavePayload {
 
 interface RulesPanelProps {
   rules: RateLimitRule[];
+  selectedRuleId?: string | null;
   onSaveRule: (rule: RuleSavePayload) => Promise<void>;
   onDeleteRule: (ruleId: string) => Promise<void>;
 }
 
 function RuleCard({
   rule,
+  isSelected,
   onSaveRule,
   onDeleteRule,
 }: {
   rule: RateLimitRule;
+  isSelected: boolean;
   onSaveRule: (rule: RuleSavePayload) => Promise<void>;
   onDeleteRule: (ruleId: string) => Promise<void>;
 }) {
@@ -62,7 +65,13 @@ function RuleCard({
   };
 
   return (
-    <div className="rounded-[14px] border border-white/[0.07] bg-[#17171B] p-3.5 transition-colors hover:border-white/[0.12]">
+    <div
+      className={`rounded-[14px] border bg-[#17171B] p-3.5 transition-colors ${
+        isSelected
+          ? "border-[#12D6F0]/60 shadow-[0_0_20px_-10px_rgba(18,214,240,0.55)]"
+          : "border-white/[0.07] hover:border-white/[0.12]"
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-xs font-semibold text-zinc-100">{rule.rule_id}</span>
@@ -174,7 +183,12 @@ function RuleCard({
   );
 }
 
-export function RulesPanel({ rules, onSaveRule, onDeleteRule }: RulesPanelProps) {
+export function RulesPanel({
+  rules,
+  selectedRuleId,
+  onSaveRule,
+  onDeleteRule,
+}: RulesPanelProps) {
   const [ruleId, setRuleId] = useState("");
   const [pathPrefix, setPathPrefix] = useState("/proxy");
   const [algorithm, setAlgorithm] = useState<AlgorithmType>("token_bucket");
@@ -356,6 +370,7 @@ export function RulesPanel({ rules, onSaveRule, onDeleteRule }: RulesPanelProps)
           <RuleCard
             key={`${rule.rule_id}-${rule.algorithm}-${rule.limit}-${rule.window_seconds}-${rule.refill_rate}`}
             rule={rule}
+            isSelected={rule.rule_id === selectedRuleId}
             onSaveRule={handleSaveExisting}
             onDeleteRule={handleDeleteExisting}
           />

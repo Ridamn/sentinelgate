@@ -3,10 +3,10 @@ import type { GatewayStats, TelemetryEvent } from "../types/telemetry";
 
 interface BottomInsightsProps {
   stats: GatewayStats;
-  latestEvent: TelemetryEvent | null;
+  events: TelemetryEvent[];
 }
 
-export function BottomInsights({ stats, latestEvent }: BottomInsightsProps) {
+export function BottomInsights({ stats, events }: BottomInsightsProps) {
   const total = stats.total_requests;
   const allowPct = total > 0 ? (stats.allowed_requests / total) * 100 : 0;
   const blockPct = total > 0 ? (stats.blocked_requests / total) * 100 : 0;
@@ -26,13 +26,11 @@ export function BottomInsights({ stats, latestEvent }: BottomInsightsProps) {
         ]
       : [{ name: "Empty", value: 1, color: "rgba(255,255,255,0.06)" }];
 
-  const hasQuota = latestEvent !== null && latestEvent.limit > 0;
-  const quotaPct = hasQuota
-    ? Math.max(0, Math.min(100, (latestEvent.remaining / latestEvent.limit) * 100))
-    : 0;
-
-  const gaugeSegments = 16;
-  const activeGaugeSegments = hasQuota ? Math.round((quotaPct / 100) * gaugeSegments) : 0;
+  const tbCount = events.filter((e) => e.algorithm === "token_bucket").length;
+  const swCount = events.filter((e) => e.algorithm === "sliding_window").length;
+  const evTotal = events.length;
+  const tbPct = evTotal > 0 ? (tbCount / evTotal) * 100 : 0;
+  const swPct = evTotal > 0 ? (swCount / evTotal) * 100 : 0;
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
@@ -129,61 +127,54 @@ export function BottomInsights({ stats, latestEvent }: BottomInsightsProps) {
 
       <div className="flex flex-col justify-between rounded-[18px] border border-white/[0.07] bg-[#111114] p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-zinc-100">Remaining Quota</h2>
-          <span className="rounded-full border border-white/[0.07] bg-[#17171B] px-2.5 py-0.5 font-mono text-[10px] font-medium text-zinc-400">
-            {hasQuota ? latestEvent.rule_id : "No event"}
+          <h2 className="text-sm font-semibold text-zinc-100">Algorithm Split</h2>
+          <span className="rounded-full border border-white/[0.07] bg-[#17171B] px-2.5 py-0.5 font-mono text-[10px] font-medium text-zinc-400 tabular-nums">
+            {evTotal} recent
           </span>
         </div>
 
-        <div className="relative mx-auto mt-2 flex w-full max-w-[270px] flex-col items-center">
-          <svg viewBox="0 0 260 142" className="w-full overflow-visible">
-            {Array.from({ length: gaugeSegments }, (_, idx) => {
-              const angleDeg = 180 - (idx / (gaugeSegments - 1)) * 180;
-              const angleRad = (angleDeg * Math.PI) / 180;
-              const cx = 130;
-              const cy = 128;
-              const outerR = 112;
-              const innerR = 82;
-              const x1 = cx + innerR * Math.cos(angleRad);
-              const y1 = cy - innerR * Math.sin(angleRad);
-              const x2 = cx + outerR * Math.cos(angleRad);
-              const y2 = cy - outerR * Math.sin(angleRad);
-              const active = idx < activeGaugeSegments;
-              const t = idx / (gaugeSegments - 1);
-              const segColor = active
-                ? quotaPct <= 15
-                  ? "#F0445A"
-                  : quotaPct <= 40
-                    ? "#F5B83D"
-                    : t < 0.5
-                      ? "#12D6F0"
-                      : "#22C98A"
-                : "rgba(255,255,255,0.08)";
+        {evTotal > 0 ? (
+          <div className="mt-4 space-y-4">
+            <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className="h-full bg-[#12D6F0] transition-all duration-300"
+                style={{ width: `${tbPct}%` }}
+              />
+              <div
+                className="h-full bg-[#22C98A] transition-all duration-300"
+                style={{ width: `${swPct}%` }}
+              />
+            </div>
 
-              return (
-                <line
-                  key={idx}
-                  x1={x1}
-                  y1={y1}
-                  x2={x2}
-                  y2={y2}
-                  stroke={segColor}
-                  strokeWidth={9}
-                  strokeLinecap="round"
-                />
-              );
-            })}
-          </svg>
-
-          <div className="pointer-events-none absolute bottom-1 flex flex-col items-center">
-            <span className="font-mono text-3xl font-bold tracking-tight text-zinc-50 tabular-nums">
-              {hasQuota ? `${quotaPct.toFixed(0)}%` : "—"}
-            </span>
-            <span className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums">
-              {hasQuota ? `${latestEvent.remaining}/${latestEvent.limit} left` : "Awaiting event"}
+            <div className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between rounded-xl border border-white/[0.05] bg-[#17171B] px-3 py-2.5">
+                <span className="flex items-center gap-2 text-zinc-300">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#12D6F0]" />
+                  Token Bucket
+                </span>
+                <span className="font-mono font-semibold text-zinc-100 tabular-nums">
+                  {tbCount} ({tbPct.toFixed(0)}%)
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-xl border border-white/[0.05] bg-[#17171B] px-3 py-2.5">
+                <span className="flex items-center gap-2 text-zinc-300">
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#22C98A]" />
+                  Sliding Window
+                </span>
+                <span className="font-mono font-semibold text-zinc-100 tabular-nums">
+                  {swCount} ({swPct.toFixed(0)}%)
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="my-auto flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.08] bg-[#17171B]/60 py-10 text-center">
+            <span className="text-xs font-medium text-zinc-400">No events yet</span>
+            <span className="mt-1 text-[11px] text-zinc-600">
+              Counts update as SSE events stream in
             </span>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

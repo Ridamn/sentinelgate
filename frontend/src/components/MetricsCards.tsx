@@ -32,13 +32,11 @@ export function MetricsCards({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-            <Activity className="h-3.5 w-3.5 text-zinc-500" />
-            Total Requests
-          </span>
-        </div>
-        <div className="mt-5 flex items-baseline justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+          <Activity className="h-3.5 w-3.5 text-zinc-500" />
+          Total Requests
+        </span>
+        <div className="mt-4 flex items-baseline justify-between gap-2">
           <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
             {formatCompact(stats.total_requests)}
           </span>
@@ -49,13 +47,11 @@ export function MetricsCards({
       </div>
 
       <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-            <CheckCircle2 className="h-3.5 w-3.5 text-zinc-500" />
-            Allowed
-          </span>
-        </div>
-        <div className="mt-5 flex items-baseline justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+          <CheckCircle2 className="h-3.5 w-3.5 text-zinc-500" />
+          Allowed
+        </span>
+        <div className="mt-4 flex items-baseline justify-between gap-2">
           <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
             {formatCompact(stats.allowed_requests)}
           </span>
@@ -66,13 +62,11 @@ export function MetricsCards({
       </div>
 
       <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-            <ShieldAlert className="h-3.5 w-3.5 text-zinc-500" />
-            Blocked
-          </span>
-        </div>
-        <div className="mt-5 flex items-baseline justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+          <ShieldAlert className="h-3.5 w-3.5 text-zinc-500" />
+          Blocked
+        </span>
+        <div className="mt-4 flex items-baseline justify-between gap-2">
           <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
             {formatCompact(stats.blocked_requests)}
           </span>
@@ -83,13 +77,11 @@ export function MetricsCards({
       </div>
 
       <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
-            <Timer className="h-3.5 w-3.5 text-zinc-500" />
-            Avg Latency
-          </span>
-        </div>
-        <div className="mt-5 flex items-baseline justify-between gap-2">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+          <Timer className="h-3.5 w-3.5 text-zinc-500" />
+          Avg Latency
+        </span>
+        <div className="mt-4 flex items-baseline justify-between gap-2">
           <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
             {hasEvents ? avgLatencyMs.toFixed(0) : "—"}
           </span>
