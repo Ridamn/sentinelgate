@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from "react";
-import { Radio, RotateCcw, ShieldCheck, Zap } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RotateCcw, Zap } from "lucide-react";
+import { BottomInsights } from "./components/BottomInsights";
 import { EventFeed } from "./components/EventFeed";
 import { MetricsCards } from "./components/MetricsCards";
-import { RulesPanel } from "./components/RulesPanel";
+import { RulesPanel, type RuleSavePayload } from "./components/RulesPanel";
 import { TrafficChart } from "./components/TrafficChart";
 import { useTelemetryStream } from "./hooks/useTelemetryStream";
 import type { RateLimitRule } from "./types/telemetry";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+
+type NavTab = "overview" | "traffic" | "rules";
 
 export function App() {
   const { connected, stats, events, buckets, currentRps, clearLocalFeed } =
@@ -15,6 +18,15 @@ export function App() {
 
   const [rules, setRules] = useState<RateLimitRule[]>([]);
   const [bursting, setBursting] = useState(false);
+  const [activeTab, setActiveTab] = useState<NavTab>("overview");
+
+  const avgLatencyMs = useMemo(() => {
+    if (events.length === 0) return 0;
+    const sum = events.reduce((acc, ev) => acc + ev.latency_ms, 0);
+    return sum / events.length;
+  }, [events]);
+
+  const latestEvent = events.length > 0 ? events[0] : null;
 
   const fetchRules = useCallback(async () => {
     try {
@@ -32,9 +44,7 @@ export function App() {
     void fetchRules();
   }, [fetchRules]);
 
-  const handleSaveRule = async (
-    payload: Omit<RateLimitRule, "burst_capacity" | "refill_rate">,
-  ) => {
+  const handleSaveRule = async (payload: RuleSavePayload) => {
     const res = await fetch(`${API_BASE}/admin/rules`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -74,68 +84,122 @@ export function App() {
     }
   };
 
+  const handleNavClick = (tab: NavTab) => {
+    setActiveTab(tab);
+    const el = document.getElementById(tab);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/85 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-50">
-                SentinelGate
-              </h1>
-              <p className="text-xs text-slate-400">
-                Distributed Rate Limiter &amp; API Gateway Telemetry
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#08080A] px-3 py-4 text-zinc-100 sm:px-5">
+      <div className="mx-auto max-w-[1440px] space-y-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-white/[0.07] bg-[#111114] px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/sentinelgate-mark.png"
+              alt="SentinelGate"
+              className="h-9 w-9 shrink-0 object-contain"
+            />
+            <span className="text-base font-bold tracking-tight text-zinc-50">
+              SentinelGate
+            </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <nav className="order-3 flex w-full items-center justify-center gap-1 rounded-full border border-white/[0.07] bg-[#17171B] p-1 sm:order-2 sm:w-auto">
+            {(
+              [
+                { id: "overview", label: "Overview" },
+                { id: "traffic", label: "Traffic" },
+                { id: "rules", label: "Rules" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleNavClick(tab.id)}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  activeTab === tab.id
+                    ? "bg-white text-zinc-950 shadow-sm"
+                    : "text-zinc-400 hover:text-zinc-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="order-2 flex items-center gap-2 sm:order-3">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-semibold ${
                 connected
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-                  : "border-amber-500/30 bg-amber-500/10 text-amber-400"
+                  ? "border-[#22C98A]/25 bg-[#22C98A]/10 text-[#22C98A]"
+                  : "border-[#F5B83D]/25 bg-[#F5B83D]/10 text-[#F5B83D]"
               }`}
             >
-              <Radio className="h-3.5 w-3.5" />
-              {connected ? "SSE Live" : "Reconnecting"}
+              <span className="relative flex h-2 w-2">
+                {connected && (
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22C98A] opacity-75" />
+                )}
+                <span
+                  className={`relative inline-flex h-2 w-2 rounded-full ${
+                    connected ? "bg-[#22C98A]" : "bg-[#F5B83D]"
+                  }`}
+                />
+              </span>
+              {connected ? "Live" : "Reconnecting"}
             </span>
 
             <button
+              type="button"
               onClick={handleSendBurst}
               disabled={bursting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-cyan-500 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-zinc-950 transition hover:brightness-110 disabled:opacity-50"
+              style={{
+                background: "linear-gradient(135deg, #12D6F0 0%, #22C98A 100%)",
+                boxShadow: "0 6px 24px -6px rgba(18, 214, 240, 0.55)",
+              }}
             >
               <Zap className="h-3.5 w-3.5" />
               {bursting ? "Sending..." : "Send Burst (15 req)"}
             </button>
 
             <button
+              type="button"
               onClick={handleResetMetrics}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#17171B] px-3.5 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-white/[0.16] hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset
+              Reset Metrics
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-6 py-6">
-        <MetricsCards
-          stats={stats}
-          currentRps={currentRps}
-          activeRules={rules.filter((r) => r.enabled).length}
-        />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <TrafficChart data={buckets} />
+        <section id="overview" className="px-1 pt-2 pb-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-50">
+              Gateway Overview
+            </h1>
+            <span className="rounded-full border border-white/[0.07] bg-[#111114] px-3 py-1 font-mono text-[11px] text-zinc-400 tabular-nums">
+              {rules.filter((r) => r.enabled).length} active rule
+              {rules.filter((r) => r.enabled).length === 1 ? "" : "s"}
+            </span>
           </div>
-          <div>
+        </section>
+
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-9">
+            <MetricsCards
+              stats={stats}
+              currentRps={currentRps}
+              avgLatencyMs={avgLatencyMs}
+              hasEvents={events.length > 0}
+            />
+            <TrafficChart data={buckets} stats={stats} currentRps={currentRps} />
+          </div>
+
+          <div className="lg:col-span-3">
             <RulesPanel
               rules={rules}
               onSaveRule={handleSaveRule}
@@ -144,8 +208,10 @@ export function App() {
           </div>
         </div>
 
+        <BottomInsights stats={stats} latestEvent={latestEvent} />
+
         <EventFeed events={events} />
-      </main>
+      </div>
     </div>
   );
 }

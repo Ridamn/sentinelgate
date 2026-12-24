@@ -1,73 +1,103 @@
-import { Activity, CheckCircle2, Gauge, ShieldAlert } from "lucide-react";
+import { Activity, CheckCircle2, ShieldAlert, Timer } from "lucide-react";
 import type { GatewayStats } from "../types/telemetry";
 
 interface MetricsCardsProps {
   stats: GatewayStats;
   currentRps: number;
-  activeRules: number;
+  avgLatencyMs: number;
+  hasEvents: boolean;
 }
 
-export function MetricsCards({ stats, currentRps, activeRules }: MetricsCardsProps) {
+function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 10_000) return `${(n / 1_000).toFixed(1)}k`;
+  return n.toLocaleString();
+}
+
+export function MetricsCards({
+  stats,
+  currentRps,
+  avgLatencyMs,
+  hasEvents,
+}: MetricsCardsProps) {
+  const allowRate =
+    stats.total_requests > 0
+      ? ((stats.allowed_requests / stats.total_requests) * 100).toFixed(1)
+      : null;
   const blockRate =
     stats.total_requests > 0
       ? ((stats.blocked_requests / stats.total_requests) * 100).toFixed(1)
-      : "0.0";
-
-  const cards = [
-    {
-      label: "Live Throughput",
-      value: `${currentRps} req/s`,
-      sub: `${activeRules} active rule${activeRules === 1 ? "" : "s"}`,
-      icon: Gauge,
-      accent: "text-cyan-400 bg-cyan-500/10 border-cyan-500/20",
-    },
-    {
-      label: "Total Requests",
-      value: stats.total_requests.toLocaleString(),
-      sub: "Processed by gateway",
-      icon: Activity,
-      accent: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
-    },
-    {
-      label: "Allowed",
-      value: stats.allowed_requests.toLocaleString(),
-      sub: "Forwarded to upstream",
-      icon: CheckCircle2,
-      accent: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-    },
-    {
-      label: "Blocked (429)",
-      value: stats.blocked_requests.toLocaleString(),
-      sub: `${blockRate}% block rate`,
-      icon: ShieldAlert,
-      accent: "text-rose-400 bg-rose-500/10 border-rose-500/20",
-    },
-  ];
+      : null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {cards.map((card) => {
-        const Icon = card.icon;
-        return (
-          <div
-            key={card.label}
-            className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 backdrop-blur"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                {card.label}
-              </span>
-              <div className={`rounded-lg border p-2 ${card.accent}`}>
-                <Icon className="h-4 w-4" />
-              </div>
-            </div>
-            <div className="mt-3 text-2xl font-semibold tracking-tight text-slate-50">
-              {card.value}
-            </div>
-            <div className="mt-1 text-xs text-slate-400">{card.sub}</div>
-          </div>
-        );
-      })}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+            <Activity className="h-3.5 w-3.5 text-zinc-500" />
+            Total Requests
+          </span>
+        </div>
+        <div className="mt-5 flex items-baseline justify-between gap-2">
+          <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
+            {formatCompact(stats.total_requests)}
+          </span>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[#12D6F0]/25 bg-[#12D6F0]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#12D6F0] tabular-nums">
+            {currentRps} rps
+          </span>
+        </div>
+      </div>
+
+      <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+            <CheckCircle2 className="h-3.5 w-3.5 text-zinc-500" />
+            Allowed
+          </span>
+        </div>
+        <div className="mt-5 flex items-baseline justify-between gap-2">
+          <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
+            {formatCompact(stats.allowed_requests)}
+          </span>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[#22C98A]/25 bg-[#22C98A]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#22C98A] tabular-nums">
+            {allowRate !== null ? `${allowRate}%` : "2xx"}
+          </span>
+        </div>
+      </div>
+
+      <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+            <ShieldAlert className="h-3.5 w-3.5 text-zinc-500" />
+            Blocked
+          </span>
+        </div>
+        <div className="mt-5 flex items-baseline justify-between gap-2">
+          <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
+            {formatCompact(stats.blocked_requests)}
+          </span>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[#F0445A]/25 bg-[#F0445A]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F0445A] tabular-nums">
+            {blockRate !== null ? `${blockRate}%` : "429"}
+          </span>
+        </div>
+      </div>
+
+      <div className="rounded-[18px] border border-white/[0.07] bg-[#111114] p-5 transition-colors hover:border-white/[0.12]">
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-400">
+            <Timer className="h-3.5 w-3.5 text-zinc-500" />
+            Avg Latency
+          </span>
+        </div>
+        <div className="mt-5 flex items-baseline justify-between gap-2">
+          <span className="text-[44px] font-semibold leading-none tracking-tight text-zinc-50 tabular-nums">
+            {hasEvents ? avgLatencyMs.toFixed(0) : "—"}
+          </span>
+          <span className="inline-flex shrink-0 items-center rounded-full border border-[#F5B83D]/25 bg-[#F5B83D]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#F5B83D] tabular-nums">
+            {hasEvents ? `${avgLatencyMs.toFixed(1)} ms` : "Lua"}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
